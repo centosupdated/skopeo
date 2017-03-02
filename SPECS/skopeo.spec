@@ -25,12 +25,12 @@
 # https://github.com/projectatomic/skopeo
 %global provider_prefix %{provider}.%{provider_tld}/%{project}/%{repo}
 %global import_path     %{provider_prefix}
-%global commit          b3b4e2b8f8cebba9a9fe50e8e9c6cf4fe600c448
+%global commit          b08008c5b21ec869f40f8eb2a6f2e8687984bf95
 %global shortcommit     %(c=%{commit}; echo ${c:0:7})
 
 Name:           %{repo}
 Epoch:          1
-Version:        0.1.17
+Version:        0.1.18
 Release:        1%{?dist}
 Summary:        Inspect Docker images and repositories on registries
 License:        ASL 2.0
@@ -44,6 +44,7 @@ BuildRequires:  %{?go_compiler:compiler(go-compiler)}%{!?go_compiler:golang} >= 
 BuildRequires:  go-md2man
 BuildRequires:  gpgme-devel
 BuildRequires:  libassuan-devel
+BuildRequires:  btrfs-progs-devel,device-mapper-devel
 Requires: %{repo}-containers = %{epoch}:%{version}-%{release}
 
 %description
@@ -277,6 +278,10 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %{_datadir}/bash-completion/
 
 %changelog
+* Fri Feb 03 2017 Frantisek Kluknavsky <fkluknav@redhat.com> - 1:0.1.18-1
+- btrfs-progs-devel, device-mapper-devel added to build dependencies
+- built commit b08008c
+
 * Tue Dec 13 2016 Lokesh Mandvekar <lsm5@redhat.com> - 1:0.1.17-1
 - Resolves: #1404274 - ship upstream v0.1.17 release
 - built commit b3b4e2b
