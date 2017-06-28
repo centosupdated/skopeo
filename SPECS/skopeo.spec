@@ -25,13 +25,13 @@
 # https://github.com/projectatomic/skopeo
 %global provider_prefix %{provider}.%{provider_tld}/%{project}/%{repo}
 %global import_path     %{provider_prefix}
-%global commit0         62e3747a114bfaf23a2ff3583f7f73eff8bf9711
+%global commit0         e802625b7cb7f4af9ab77bd2be9eb441ff2f28a2
 %global shortcommit0    %(c=%{commit0}; echo ${c:0:7})
 
 Name:           %{repo}
 Epoch:          1
-Version:        0.1.19
-Release:        1%{?dist}
+Version:        0.1.20
+Release:        2%{?dist}
 Summary:        Inspect Docker images and repositories on registries
 License:        ASL 2.0
 URL:            https://%{provider_prefix}
@@ -278,6 +278,10 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %{_datadir}/bash-completion/
 
 %changelog
+* Tue Jun 06 2017 Frantisek Kluknavsky <fkluknav@redhat.com> - 1:0.1.20-2
+- built commit e802625b7cb7f4af9ab77bd2be9eb441ff2f28a2
+- (fixed changelog entry)
+
 * Thu Apr 27 2017 Frantisek Kluknavsky <fkluknav@redhat.com> - 1:0.1.19-1
 - built commit 62e3747a114bfaf23a2ff3583f7f73eff8bf9711
 
