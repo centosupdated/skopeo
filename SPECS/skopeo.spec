@@ -19,14 +19,14 @@
 # https://github.com/projectatomic/skopeo
 %global provider_prefix %{provider}.%{provider_tld}/%{project}/%{repo}
 %global import_path     %{provider_prefix}
-%global commit0         7add6fc80b0f33406217e7c3361cb711c814f028
+%global commit0         ca3bff6a7c64694416a316dec1d0c258ad7ca50e
 %global shortcommit0    %(c=%{commit0}; echo ${c:0:7})
 %global git0            https://%{import_path}
 
 Name:           %{repo}
 Epoch:          1
-Version:        0.1.29
-Release:        3.dev.git%{shortcommit0}%{?dist}.0
+Version:        0.1.30
+Release:        1.dev.git%{shortcommit0}%{?dist}
 Summary:        Inspect Docker images and repositories on registries
 License:        ASL 2.0
 URL:            %{git0}
@@ -305,11 +305,8 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %{_datadir}/bash-completion/completions/%{name}
 
 %changelog
-* Tue May 29 2018 Johnny Hughes <johnny@centos.org) - 1:0.1.29-3.git7add6fc.0
-- add docker.io to registries.conf
-
-* Fri May 18 2018 Johnny Hughes <johnny@centos.org> - 1:0.1.29-3.git7add6fc
-- Manual CentOS Debranding
+* Sun May 20 2018 dwalsh <dwalsh@redhat.com> - 0.1.30-14.gitca3bff6
+- Add devicemapper support
 
 * Tue Apr 10 2018 Lokesh Mandvekar <lsm5@redhat.com> - 1:0.1.29-3.git7add6fc
 - move registries.conf to skopeo-containers from atomic
