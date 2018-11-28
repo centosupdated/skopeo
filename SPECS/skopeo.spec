@@ -17,14 +17,14 @@
 # https://github.com/projectatomic/skopeo
 %global provider_prefix %{provider}.%{provider_tld}/%{project}/%{repo}
 %global import_path     %{provider_prefix}
-%global commit0         ae64ff7084c8ba60275232740b79c1876f8a5256
+%global commit0         b0b750dfa1bc598a643945c7f292204fa0f0bf09
 %global shortcommit0    %(c=%{commit0}; echo ${c:0:7})
 %global git0            https://%{import_path}
 
 Name:           %{repo}
 Epoch:          1
 Version:        0.1.31
-Release:        1.dev.git%{shortcommit0}%{?dist}
+Release:        7.git%{shortcommit0}%{?dist}
 Summary:        Inspect Docker images and repositories on registries
 License:        ASL 2.0
 URL:            %{git0}
@@ -34,12 +34,15 @@ Source2:        containers-storage.conf.5.md
 Source3:        mounts.conf
 Source4:        registries.conf
 Source5:        registries.conf.5.md
+ExclusiveArch:  aarch64 %{arm} ppc64le s390x x86_64
 BuildRequires:  git
+%if 0%{?fedora} || 0%{?centos}
 # If go_compiler is not set to 1, there is no virtual provide. Use golang instead.
 BuildRequires:  %{?go_compiler:compiler(go-compiler)}%{!?go_compiler:golang} >= 1.6.2
-%if 0%{?rhel} > 7
+%else
 BuildRequires: go-toolset-7-golang-bin
 BuildRequires: go-toolset-7-runtime
+BuildRequires: openssl-devel
 %endif
 BuildRequires:  go-md2man
 BuildRequires:  gpgme-devel
@@ -49,26 +52,26 @@ BuildRequires:  device-mapper-devel
 BuildRequires:  pkgconfig(glib-2.0)
 BuildRequires:  pkgconfig(gobject-2.0)
 BuildRequires:  pkgconfig(ostree-1)
-Requires: %{name}-containers = %{epoch}:%{version}-%{release}
+Requires: containers-common = %{epoch}:%{version}-%{release}
 
 %description
 Command line utility to inspect images and repositories directly on Docker
 registries without the need to pull them
 
-%package containers
+%package -n containers-common
 Summary: Configuration files for working with image signature
 # /etc/containers/registries.d/default.yaml has been moved from atomic to
-# skopeo-containers
+# containers-common
 Conflicts: atomic <= 1:1.13.1-1
 Conflicts: atomic-registries <= 1:1.22.1-2
+Provides: skopeo-containers = %{epoch}:%{version}-%{release}
+Obsoletes: skopeo-containers < 1:0.1.31-2
 
-%description containers
+%description -n containers-common
 This package installs a default signature store configuration
 policy under `/etc/containers/`.
 
-%if 0%{?rhel} > 7
-%{enable_gotoolset7}
-%endif
+%{?enable_gotoolset7}
 
 %prep
 %autosetup -Sgit -n %{name}-%{commit0}
@@ -85,7 +88,7 @@ for v in vendor/*; do
     fi
 done
 
-export GOPATH=$(pwd):$(pwd)/vendor:%{gopath}
+export GOPATH=$(pwd):$(pwd)/vendor
 
 %if ! 0%{?gobuild:1}
 %define gobuild(o:) go build -ldflags "${LDFLAGS:-} -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n')" -a -v -x %{?**};
@@ -126,7 +129,7 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 #define license tag if not already defined
 %{!?_licensedir:%global license %doc}
 
-%files containers
+%files -n containers-common
 %dir %{_sysconfdir}/containers
 %dir %{_sysconfdir}/containers/registries.d
 %config(noreplace) %{_sysconfdir}/containers/policy.json
@@ -152,8 +155,21 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %{_datadir}/bash-completion/completions/%{name}
 
 %changelog
-* Mon Jul 16 2018 Johnny Hughes <johnny@centos.org> - 0.1.31-1.dev.gitae64ff7
-- Manual CentOS Debranding
+* Mon Nov 19 2018 Lokesh Mandvekar <lsm5@redhat.com> - 1:0.1.31-7.gitb0b750d
+- change obsoletes conditional for skopeo-containers
+
+* Mon Nov 19 2018 Lokesh Mandvekar <lsm5@redhat.com> - 1:0.1.31-6.gitb0b750d
+- properly obsolete 1:0.1.31-1
+
+* Fri Nov 09 2018 Frantisek Kluknavsky <fkluknav@redhat.com> - 1:0.1.31-5.gitb0b750d
+- macros for centos
+
+* Tue Nov 06 2018 Frantisek Kluknavsky <fkluknav@redhat.com> - 1:0.1.31-4.gitb0b750d
+- rebase
+
+* Wed Jul 25 2018 dwalsh <dwalsh@redhat.com> - 0.1.31-2.gite3034e1
+- add statx to seccomp.json to containers-config
+- Change skopeo-containers to containers-common
 
 * Wed Jul 11 2018 Lokesh Mandvekar <lsm5@redhat.com> - 0.1.31-1.dev.gitae64ff7
 - Resolves: #1599980, #1599224
