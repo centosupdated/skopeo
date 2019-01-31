@@ -21,19 +21,20 @@
 %global shortcommit0    %(c=%{commit0}; echo ${c:0:7})
 %global git0            https://%{import_path}
 
-Name:           %{repo}
-Epoch:          1
-Version:        0.1.31
-Release:        7.git%{shortcommit0}%{?dist}
-Summary:        Inspect Docker images and repositories on registries
-License:        ASL 2.0
-URL:            %{git0}
-Source0:        %{git0}/archive/%{commit0}/%{name}-%{shortcommit0}.tar.gz
-Source1:        storage.conf
-Source2:        containers-storage.conf.5.md
-Source3:        mounts.conf
-Source4:        registries.conf
-Source5:        registries.conf.5.md
+Name: %{repo}
+Epoch: 1
+Version: 0.1.31
+Release: 8.git%{shortcommit0}%{?dist}
+Summary: Inspect Docker images and repositories on registries
+License: ASL 2.0
+URL: %{git0}
+Source0: %{git0}/archive/%{commit0}/%{name}-%{shortcommit0}.tar.gz
+Source1: storage.conf
+Source2: containers-storage.conf.5.md
+Source3: mounts.conf
+Source4: registries.conf
+Source5: registries.conf.5.md
+Source6: seccomp.json       
 ExclusiveArch:  aarch64 %{arm} ppc64le s390x x86_64
 BuildRequires:  git
 %if 0%{?fedora} || 0%{?centos}
@@ -111,6 +112,7 @@ install -m644 containers-storage.conf.5 %{buildroot}%{_mandir}/man5
 install -m644 registries.conf.5 %{buildroot}%{_mandir}/man5
 mkdir -p %{buildroot}%{_datadir}/containers
 install -m0644 %{SOURCE3} %{buildroot}%{_datadir}/containers/mounts.conf
+install -m0644 %{SOURCE6} %{buildroot}%{_datadir}/containers/seccomp.json
 install -p -m 644 %{SOURCE4} %{buildroot}%{_sysconfdir}/containers/
 
 # install secrets patch directory
@@ -138,6 +140,7 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %config(noreplace) %{_sysconfdir}/containers/registries.conf
 %dir %{_datadir}/containers
 %{_datadir}/containers/mounts.conf
+%{_datadir}/containers/seccomp.json
 %dir %{_sharedstatedir}/atomic/sigstore
 %{_mandir}/man5/*.conf.5*
 %dir %{_datadir}/rhel/secrets
@@ -155,6 +158,9 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %{_datadir}/bash-completion/completions/%{name}
 
 %changelog
+* Fri Jan 18 2019 Lokesh Mandvekar <lsm5@redhat.com> - 1:0.1.31-8.gitb0b750d
+- Resolves: #1667289 - install /usr/share/containers/seccomp.json
+
 * Mon Nov 19 2018 Lokesh Mandvekar <lsm5@redhat.com> - 1:0.1.31-7.gitb0b750d
 - change obsoletes conditional for skopeo-containers
 
