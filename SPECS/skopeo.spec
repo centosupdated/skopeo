@@ -12,19 +12,19 @@
 
 %global provider        github
 %global provider_tld    com
-%global project         projectatomic
+%global project         containers 
 %global repo            skopeo
-# https://github.com/projectatomic/skopeo
+# https://github.com/containers/skopeo
 %global provider_prefix %{provider}.%{provider_tld}/%{project}/%{repo}
 %global import_path     %{provider_prefix}
-%global commit0         b0b750dfa1bc598a643945c7f292204fa0f0bf09
+%global commit0         404c5bd341ccb383061f4eb505f24d2801b31b94
 %global shortcommit0    %(c=%{commit0}; echo ${c:0:7})
 %global git0            https://%{import_path}
 
 Name: %{repo}
 Epoch: 1
-Version: 0.1.31
-Release: 8.git%{shortcommit0}%{?dist}
+Version: 0.1.35
+Release: 2.git%{shortcommit0}%{?dist}
 Summary: Inspect Docker images and repositories on registries
 License: ASL 2.0
 URL: %{git0}
@@ -35,15 +35,14 @@ Source3: mounts.conf
 Source4: registries.conf
 Source5: registries.conf.5.md
 Source6: seccomp.json       
-ExclusiveArch:  aarch64 %{arm} ppc64le s390x x86_64 %{ix86}
+ExclusiveArch:  aarch64 %{arm} ppc64le s390x x86_64
 BuildRequires:  git
-%if 0%{?fedora} 
+%if 0%{?fedora} || 0%{?centos}
 # If go_compiler is not set to 1, there is no virtual provide. Use golang instead.
 BuildRequires:  %{?go_compiler:compiler(go-compiler)}%{!?go_compiler:golang} >= 1.6.2
 %else
-BuildRequires: go-toolset-7-golang-bin
-BuildRequires: go-toolset-7-runtime
-BuildRequires: openssl-devel
+BuildRequires: go-toolset-1.10
+#BuildRequires: openssl-devel
 %endif
 BuildRequires:  go-md2man
 BuildRequires:  gpgme-devel
@@ -72,14 +71,14 @@ Obsoletes: skopeo-containers < 1:0.1.31-2
 This package installs a default signature store configuration
 policy under `/etc/containers/`.
 
-%{?enable_gotoolset7}
+%{?enable_gotoolset110}
 
 %prep
 %autosetup -Sgit -n %{name}-%{commit0}
 
 %build
-mkdir -p src/github.com/projectatomic
-ln -s ../../../ src/github.com/projectatomic/%{name}
+mkdir -p src/github.com/containers
+ln -s ../../../ src/github.com/containers/%{name}
 
 mkdir -p vendor/src
 for v in vendor/*; do
@@ -158,8 +157,8 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %{_datadir}/bash-completion/completions/%{name}
 
 %changelog
-* Wed Feb 13 2019 Johnny Hughes <johnny@centos.org>
-- Use go-toolset-1.10 on CentOS, build on i386
+* Wed Mar 27 2019 Frantisek Kluknavsky <fkluknav@redhat.com> - 1:0.1.35-2.git404c5bd
+- rebase
 
 * Fri Jan 18 2019 Lokesh Mandvekar <lsm5@redhat.com> - 1:0.1.31-8.gitb0b750d
 - Resolves: #1667289 - install /usr/share/containers/seccomp.json
