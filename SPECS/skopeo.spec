@@ -35,9 +35,9 @@ Source3: mounts.conf
 Source4: registries.conf
 Source5: registries.conf.5.md
 Source6: seccomp.json       
-ExclusiveArch:  aarch64 %{arm} ppc64le s390x x86_64
+ExclusiveArch:  aarch64 %{arm} ppc64le s390x x86_64 %{ix86}
 BuildRequires:  git
-%if 0%{?fedora} || 0%{?centos}
+%if 0%{?fedora}
 # If go_compiler is not set to 1, there is no virtual provide. Use golang instead.
 BuildRequires:  %{?go_compiler:compiler(go-compiler)}%{!?go_compiler:golang} >= 1.6.2
 %else
@@ -157,6 +157,9 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %{_datadir}/bash-completion/completions/%{name}
 
 %changelog
+* Wed May 01 2019 Johnny Hughes <johnny@centos.org> - 1:0.1.35-2.git404c5bd
+- Use go-toolset-1.10 on CentOS, build on i386
+
 * Wed Mar 27 2019 Frantisek Kluknavsky <fkluknav@redhat.com> - 1:0.1.35-2.git404c5bd
 - rebase
 
