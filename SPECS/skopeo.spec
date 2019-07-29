@@ -10,22 +10,25 @@
 %global debug_package   %{nil}
 %endif
 
+%if ! 0%{?gobuild:1}
+%define gobuild(o:) go build -buildmode pie -compiler gc -tags="rpm_crashtraceback ${BUILDTAGS:-}" -ldflags "${LDFLAGS:-} -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '-Wl,-z,relro -Wl,-z,now -specs=/usr/lib/rpm/redhat/redhat-hardened-ld '" -a -v -x %{?**};
+%endif
+
 %global provider        github
 %global provider_tld    com
 %global project         containers 
 %global repo            skopeo
 # https://github.com/containers/skopeo
-%global provider_prefix %{provider}.%{provider_tld}/%{project}/%{repo}
-%global import_path     %{provider_prefix}
-%global commit0         404c5bd341ccb383061f4eb505f24d2801b31b94
+%global import_path %{provider}.%{provider_tld}/%{project}/%{repo}
+%global commit0         e079f9d61b2508b57e9510752d7e893b544c3cb8
 %global shortcommit0    %(c=%{commit0}; echo ${c:0:7})
 %global git0            https://%{import_path}
 
 Name: %{repo}
 Epoch: 1
-Version: 0.1.35
-Release: 2.git%{shortcommit0}%{?dist}
-Summary: Inspect Docker images and repositories on registries
+Version: 0.1.37
+Release: 1%{?dist}
+Summary: Inspect container images and repositories on registries
 License: ASL 2.0
 URL: %{git0}
 Source0: %{git0}/archive/%{commit0}/%{name}-%{shortcommit0}.tar.gz
@@ -64,8 +67,8 @@ Summary: Configuration files for working with image signature
 # containers-common
 Conflicts: atomic <= 1:1.13.1-1
 Conflicts: atomic-registries <= 1:1.22.1-2
-Provides: skopeo-containers = %{epoch}:%{version}-%{release}
-Obsoletes: skopeo-containers < 1:0.1.31-2
+Provides: %{name}-containers = %{epoch}:%{version}-%{release}
+Obsoletes: %{name}-containers < 1:0.1.31-2
 
 %description -n containers-common
 This package installs a default signature store configuration
@@ -82,17 +85,13 @@ ln -s ../../../ src/github.com/containers/%{name}
 
 mkdir -p vendor/src
 for v in vendor/*; do
-    if test ${v} = vendor/src; then continue; fi
-    if test -d ${v}; then
-	mv ${v} vendor/src/
-    fi
+   if test ${v} = vendor/src; then continue; fi
+   if test -d ${v}; then
+      mv ${v} vendor/src/
+   fi
 done
 
 export GOPATH=$(pwd):$(pwd)/vendor
-
-%if ! 0%{?gobuild:1}
-%define gobuild(o:) go build -ldflags "${LDFLAGS:-} -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n')" -a -v -x %{?**};
-%endif
 
 %gobuild -o %{name} ./cmd/%{name}
 
@@ -115,7 +114,7 @@ install -m0644 %{SOURCE6} %{buildroot}%{_datadir}/containers/seccomp.json
 install -p -m 644 %{SOURCE4} %{buildroot}%{_sysconfdir}/containers/
 
 # install secrets patch directory
-install -d -p -m 750 %{buildroot}%{_datadir}/rhel/secrets
+install -d -p -m 755 %{buildroot}%{_datadir}/rhel/secrets
 # rhbz#1110876 - update symlinks for subscription management
 ln -s %{_sysconfdir}/pki/entitlement %{buildroot}%{_datadir}/rhel/secrets/etc-pki-entitlement
 ln -s %{_sysconfdir}/rhsm %{buildroot}%{_datadir}/rhel/secrets/rhsm
@@ -149,7 +148,7 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 
 %files
 %{_bindir}/%{name}
-%{_mandir}/man1/%{name}.1*
+%{_mandir}/man1/%{name}*.1*
 %license LICENSE
 %doc README.md
 %dir %{_datadir}/bash-completion/
@@ -157,6 +156,15 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %{_datadir}/bash-completion/completions/%{name}
 
 %changelog
+* Mon Jun 24 2019 Lokesh Mandvekar <lsm5@redhat.com> - 1:0.1.37-1
+- bump to v0.1.37
+
+* Fri Jun 07 2019 Lokesh Mandvekar <lsm5@redhat.com> - 1:0.1.36-2
+- Resolves: #1693961 - /usr/share/rhel/secrets is 755
+
+* Fri Jun 07 2019 Lokesh Mandvekar <lsm5@redhat.com> - 1:0.1.36-1
+- Resolves: #1717921 - rebase to v0.1.36
+
 * Wed Mar 27 2019 Frantisek Kluknavsky <fkluknav@redhat.com> - 1:0.1.35-2.git404c5bd
 - rebase
 
@@ -303,7 +311,7 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 
 * Mon Oct 17 2016 Frantisek Kluknavsky <fkluknav@redhat.com> - 1:0.1.17-0.2
 - obsoletes atomic, fixed dependencies
-- %{_sysconfdir}/containers/ owned only by skopeo-containers
+- %%{_sysconfdir}/containers/ owned only by skopeo-containers
 
 * Fri Oct 14 2016 Frantisek Kluknavsky <fkluknav@redhat.com> - 1:0.1.17-0.1
 - rebase, skopeo-containers subpackage added
