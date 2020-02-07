@@ -133,7 +133,6 @@ Provides: %{name}-containers = %{epoch}:%{version}-%{release}
 Obsoletes: %{name}-containers <= 1:0.1.31-3
 Recommends: fuse-overlayfs
 Recommends: slirp4netns
-Recommends: subscription-manager
 
 %description -n containers-common
 This package installs a default signature store configuration and a default
