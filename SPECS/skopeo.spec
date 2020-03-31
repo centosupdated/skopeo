@@ -1,5 +1,3 @@
-%global with_devel 0
-%global with_bundled 1
 %global with_debug 1
 %global with_check 0
 
@@ -7,122 +5,213 @@
 %global _find_debuginfo_dwz_opts %{nil}
 %global _dwz_low_mem_die_limit 0
 %else
-%global debug_package   %{nil}
+%global debug_package %{nil}
 %endif
 
 %if ! 0%{?gobuild:1}
-%define gobuild(o:) go build -buildmode pie -compiler gc -tags="rpm_crashtraceback ${BUILDTAGS:-}" -ldflags "${LDFLAGS:-} -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '-Wl,-z,relro -Wl,-z,now -specs=/usr/lib/rpm/redhat/redhat-hardened-ld '" -a -v -x %{?**};
+%define gobuild(o:) \
+scl enable go-toolset-1.12 -- go build -buildmode pie -compiler gc -tags="rpm_crashtraceback ${BUILDTAGS:-}" -ldflags "${LDFLAGS:-} -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '%__global_ldflags'" -a -v -x %{?**};
 %endif
 
-%global provider        github
-%global provider_tld    com
-%global project         containers 
-%global repo            skopeo
+%global provider github
+%global provider_tld com
+%global project containers
+%global repo skopeo
 # https://github.com/containers/skopeo
-%global import_path %{provider}.%{provider_tld}/%{project}/%{repo}
-%global commit0         e079f9d61b2508b57e9510752d7e893b544c3cb8
-%global shortcommit0    %(c=%{commit0}; echo ${c:0:7})
-%global git0            https://%{import_path}
+%global provider_prefix %{provider}.%{provider_tld}/%{project}/%{repo}
+%global import_path %{provider_prefix}
+%global git0 https://%{import_path}
+%global commit0 be6146b0a8471b02e776134119a2c37dfb70d414
+%global shortcommit0 %(c=%{commit0}; echo ${c:0:7})
 
-Name: %{repo}
 Epoch: 1
-Version: 0.1.37
-Release: 3%{?dist}
+Name: %{repo}
+Version: 0.1.40
+Release: 7%{?dist}
 Summary: Inspect container images and repositories on registries
+ExcludeArch: %{ix86} s390 ppc ppc64
 License: ASL 2.0
 URL: %{git0}
 Source0: %{git0}/archive/%{commit0}/%{name}-%{shortcommit0}.tar.gz
 Source1: storage.conf
 Source2: containers-storage.conf.5.md
 Source3: mounts.conf
-Source4: registries.conf
-Source5: registries.conf.5.md
-Source6: seccomp.json       
-ExclusiveArch:  aarch64 %{arm} ppc64le s390x x86_64
-BuildRequires:  git
-%if 0%{?fedora} || 0%{?centos}
-# If go_compiler is not set to 1, there is no virtual provide. Use golang instead.
-BuildRequires:  %{?go_compiler:compiler(go-compiler)}%{!?go_compiler:golang} >= 1.6.2
-%else
-BuildRequires: go-toolset-1.10
-#BuildRequires: openssl-devel
-%endif
-BuildRequires:  go-md2man
-BuildRequires:  gpgme-devel
-BuildRequires:  libassuan-devel
-BuildRequires:  btrfs-progs-devel
-BuildRequires:  device-mapper-devel
-BuildRequires:  pkgconfig(glib-2.0)
-BuildRequires:  pkgconfig(gobject-2.0)
-BuildRequires:  pkgconfig(ostree-1)
+Source4: containers-registries.conf.5.md
+Source5: registries.conf
+Source6: containers-policy.json.5.md
+Source7: seccomp.json
+Source8: containers-mounts.conf.5.md
+Source9: containers-signature.5.md
+Patch0: skopeo-1792243.patch
+# tracker bug: https://bugzilla.redhat.com/show_bug.cgi?id=CVE-2020-8945
+# patch:       https://github.com/containers/skopeo/pull/825.patch
+Patch1: skopeo-CVE-2020-8945.patch
+Source10: containers-transports.5.md
+Source11: containers-certs.d.5.md
+Source12: containers-registries.d.5.md
+
+BuildRequires: go-toolset-1.12
+BuildRequires: git
+BuildRequires: go-md2man
+BuildRequires: gpgme-devel
+BuildRequires: libassuan-devel
+BuildRequires: pkgconfig(devmapper)
+BuildRequires: ostree-devel
+BuildRequires: glib2-devel
+BuildRequires: make
 Requires: containers-common = %{epoch}:%{version}-%{release}
+
+Provides: bundled(golang(github.com/beorn7/perks)) = 4c0e84591b9aa9e6dcfdf3e020114cd81f89d5f9
+Provides: bundled(golang(github.com/BurntSushi/toml)) = master
+Provides: bundled(golang(github.com/containerd/continuity)) = d8fb8589b0e8e85b8c8bbaa8840226d0dfeb7371
+Provides: bundled(golang(github.com/containers/image)) = master
+Provides: bundled(golang(github.com/containers/storage)) = master
+Provides: bundled(golang(github.com/davecgh/go-spew)) = master
+Provides: bundled(golang(github.com/docker/distribution)) = master
+Provides: bundled(golang(github.com/docker/docker-credential-helpers)) = d68f9aeca33f5fd3f08eeae5e9d175edf4e731d1
+Provides: bundled(golang(github.com/docker/docker)) = da99009bbb1165d1ac5688b5c81d2f589d418341
+Provides: bundled(golang(github.com/docker/go-connections)) = 7beb39f0b969b075d1325fecb092faf27fd357b6
+Provides: bundled(golang(github.com/docker/go-metrics)) = 399ea8c73916000c64c2c76e8da00ca82f8387ab
+Provides: bundled(golang(github.com/docker/go-units)) = 8a7beacffa3009a9ac66bad506b18ffdd110cf97
+Provides: bundled(golang(github.com/docker/libtrust)) = master
+Provides: bundled(golang(github.com/ghodss/yaml)) = 73d445a93680fa1a78ae23a5839bad48f32ba1ee
+Provides: bundled(golang(github.com/go-check/check)) = v1
+Provides: bundled(golang(github.com/gogo/protobuf)) = fcdc5011193ff531a548e9b0301828d5a5b97fd8
+Provides: bundled(golang(github.com/golang/glog)) = 44145f04b68cf362d9c4df2182967c2275eaefed
+Provides: bundled(golang(github.com/golang/protobuf)) = 8d92cf5fc15a4382f8964b08e1f42a75c0591aa3
+Provides: bundled(golang(github.com/gorilla/context)) = 14f550f51a
+Provides: bundled(golang(github.com/gorilla/mux)) = e444e69cbd
+Provides: bundled(golang(github.com/imdario/mergo)) = 6633656539c1639d9d78127b7d47c622b5d7b6dc
+Provides: bundled(golang(github.com/kr/pretty)) = v0.1.0
+Provides: bundled(golang(github.com/kr/text)) = v0.1.0
+Provides: bundled(golang(github.com/matttproud/golang_protobuf_extensions)) = c12348ce28de40eed0136aa2b644d0ee0650e56c
+Provides: bundled(golang(github.com/mistifyio/go-zfs)) = 22c9b32c84eb0d0c6f4043b6e90fc94073de92fa
+Provides: bundled(golang(github.com/mtrmac/gpgme)) = master
+Provides: bundled(golang(github.com/opencontainers/go-digest)) = master
+Provides: bundled(golang(github.com/opencontainers/image-spec)) = 149252121d044fddff670adcdc67f33148e16226
+Provides: bundled(golang(github.com/opencontainers/image-tools)) = 6d941547fa1df31900990b3fb47ec2468c9c6469
+Provides: bundled(golang(github.com/opencontainers/runc)) = master
+Provides: bundled(golang(github.com/opencontainers/runtime-spec)) = v1.0.0
+Provides: bundled(golang(github.com/opencontainers/selinux)) = master
+Provides: bundled(golang(github.com/ostreedev/ostree-go)) = aeb02c6b6aa2889db3ef62f7855650755befd460
+Provides: bundled(golang(github.com/pborman/uuid)) = v1.0
+Provides: bundled(golang(github.com/pkg/errors)) = master
+Provides: bundled(golang(github.com/pmezard/go-difflib)) = master
+Provides: bundled(golang(github.com/pquerna/ffjson)) = d49c2bc1aa135aad0c6f4fc2056623ec78f5d5ac
+Provides: bundled(golang(github.com/prometheus/client_golang)) = c332b6f63c0658a65eca15c0e5247ded801cf564
+Provides: bundled(golang(github.com/prometheus/client_model)) = 99fa1f4be8e564e8a6b613da7fa6f46c9edafc6c
+Provides: bundled(golang(github.com/prometheus/common)) = 89604d197083d4781071d3c65855d24ecfb0a563
+Provides: bundled(golang(github.com/prometheus/procfs)) = cb4147076ac75738c9a7d279075a253c0cc5acbd
+Provides: bundled(golang(github.com/sirupsen/logrus)) = v1.0.0
+Provides: bundled(golang(github.com/stretchr/testify)) = v1.1.3
+Provides: bundled(golang(github.com/syndtr/gocapability)) = master
+Provides: bundled(golang(github.com/tchap/go-patricia)) = v2.2.6
+Provides: bundled(golang(github.com/ulikunitz/xz)) = v0.5.4
+Provides: bundled(golang(github.com/urfave/cli)) = v1.17.0
+Provides: bundled(golang(github.com/vbatts/tar-split)) = v0.10.2
+Provides: bundled(golang(github.com/xeipuuv/gojsonpointer)) = master
+Provides: bundled(golang(github.com/xeipuuv/gojsonreference)) = master
+Provides: bundled(golang(github.com/xeipuuv/gojsonschema)) = master
+Provides: bundled(golang(go4.org)) = master
+Provides: bundled(golang(golang.org/x/crypto)) = master
+Provides: bundled(golang(golang.org/x/net)) = master
+Provides: bundled(golang(golang.org/x/sys)) = master
+Provides: bundled(golang(golang.org/x/text)) = master
+Provides: bundled(golang(gopkg.in/cheggaaa/pb.v1)) = ad4efe000aa550bb54918c06ebbadc0ff17687b9
+Provides: bundled(golang(gopkg.in/yaml.v2)) = d466437aa4adc35830964cffc5b5f262c63ddcb4
+Provides: bundled(golang(k8s.io/client-go)) = master
 
 %description
 Command line utility to inspect images and repositories directly on Docker
 registries without the need to pull them
 
 %package -n containers-common
-Summary: Configuration files for working with image signature
-# /etc/containers/registries.d/default.yaml has been moved from atomic to
-# containers-common
-Conflicts: atomic <= 1:1.13.1-1
-Conflicts: atomic-registries <= 1:1.22.1-2
+Summary: Configuration files for working with image signatures
+Obsoletes: atomic <= 1:1.13.1-2
+Conflicts: atomic-registries <= 1:1.22.1-1
+Obsoletes: docker-rhsubscription <= 2:1.13.1-31
 Provides: %{name}-containers = %{epoch}:%{version}-%{release}
-Obsoletes: %{name}-containers < 1:0.1.31-2
+Obsoletes: %{name}-containers <= 1:0.1.31-3
+Requires: fuse-overlayfs
+Requires: slirp4netns
+Requires: subscription-manager
 
 %description -n containers-common
-This package installs a default signature store configuration
+This package installs a default signature store configuration and a default
 policy under `/etc/containers/`.
 
-%{?enable_gotoolset110}
+%package tests
+Summary:         Tests for %{name}
+Requires: %{name} = %{epoch}:%{version}-%{release}
+#Requires: bats  (which RHEL8 doesn't have. If it ever does, un-comment this)
+Requires: gnupg
+Requires: jq
+Requires: podman
+
+%description tests
+%{summary}
+
+This package contains system tests for %{name}
 
 %prep
 %autosetup -Sgit -n %{name}-%{commit0}
 
 %build
 mkdir -p src/github.com/containers
-ln -s ../../../ src/github.com/containers/%{name}
+ln -s ../../../ src/%{import_path}
 
 mkdir -p vendor/src
 for v in vendor/*; do
-   if test ${v} = vendor/src; then continue; fi
-   if test -d ${v}; then
+    if test ${v} = vendor/src; then continue; fi
+    if test -d ${v}; then
       mv ${v} vendor/src/
-   fi
+    fi
 done
 
 export GOPATH=$(pwd):$(pwd)/vendor
-
+export GO111MODULE=off
+export BUILDTAGS="exclude_graphdriver_btrfs btrfs_noversion $(hack/libdm_tag.sh) $(hack/ostree_tag.sh)"
 %gobuild -o %{name} ./cmd/%{name}
-
-if test -f man/%{name}.1.md; then
-    go-md2man -in man/%{name}.1.md -out %{name}.1
-fi
-
-go-md2man -in %{SOURCE2} -out containers-storage.conf.5
-go-md2man -in %{SOURCE5} -out registries.conf.5
+%{__make} docs
 
 %install
-make DESTDIR=%{buildroot} install
-install -m0644 %{SOURCE1} %{buildroot}%{_sysconfdir}/containers/storage.conf
+make \
+   DESTDIR=%{buildroot} \
+   SIGSTOREDIR=%{buildroot}%{_sharedstatedir}/containers/sigstore \
+   install
+mkdir -p %{buildroot}%{_sysconfdir}
+mkdir -p %{buildroot}%{_sysconfdir}/containers/{certs.d,oci/hooks.d}
 mkdir -p %{buildroot}%{_mandir}/man5
-install -m644 containers-storage.conf.5 %{buildroot}%{_mandir}/man5
-install -m644 registries.conf.5 %{buildroot}%{_mandir}/man5
+install -m0644 %{SOURCE1} %{buildroot}%{_sysconfdir}/containers/storage.conf
+install -p -m 644 %{SOURCE5} %{buildroot}%{_sysconfdir}/containers/
+go-md2man -in %{SOURCE2} -out %{buildroot}%{_mandir}/man5/containers-storage.conf.5
+go-md2man -in %{SOURCE4} -out %{buildroot}%{_mandir}/man5/containers-registries.conf.5
+go-md2man -in %{SOURCE6} -out %{buildroot}%{_mandir}/man5/containers-policy.json.5
+go-md2man -in %{SOURCE8} -out %{buildroot}%{_mandir}/man5/containers-mounts.conf.5
+go-md2man -in %{SOURCE9} -out %{buildroot}%{_mandir}/man5/containers-signature.5
+go-md2man -in %{SOURCE10} -out %{buildroot}%{_mandir}/man5/containers-transports.5
+go-md2man -in %{SOURCE11} -out %{buildroot}%{_mandir}/man5/containers-certs.d.5
+go-md2man -in %{SOURCE12} -out %{buildroot}%{_mandir}/man5/containers-registries.d.5
+
 mkdir -p %{buildroot}%{_datadir}/containers
 install -m0644 %{SOURCE3} %{buildroot}%{_datadir}/containers/mounts.conf
-install -m0644 %{SOURCE6} %{buildroot}%{_datadir}/containers/seccomp.json
-install -p -m 644 %{SOURCE4} %{buildroot}%{_sysconfdir}/containers/
+install -m0644 %{SOURCE7} %{buildroot}%{_datadir}/containers/seccomp.json
 
 # install secrets patch directory
-install -d -p -m 755 %{buildroot}%{_datadir}/rhel/secrets
+install -d -p -m 755 %{buildroot}/%{_datadir}/rhel/secrets
 # rhbz#1110876 - update symlinks for subscription management
 ln -s %{_sysconfdir}/pki/entitlement %{buildroot}%{_datadir}/rhel/secrets/etc-pki-entitlement
 ln -s %{_sysconfdir}/rhsm %{buildroot}%{_datadir}/rhel/secrets/rhsm
-ln -s %{_sysconfdir}/yum.repos.d/redhat.repo %{buildroot}%{_datadir}/rhel/secrets/rhel7.repo
+ln -s %{_sysconfdir}/yum.repos.d/redhat.repo %{buildroot}%{_datadir}/rhel/secrets/redhat.repo
+
+# system tests
+install -d -p %{buildroot}/%{_datadir}/%{name}/test/system
+cp -pav systemtest/* %{buildroot}/%{_datadir}/%{name}/test/system/
 
 %check
 %if 0%{?with_check}
 export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
+
 %gotest %{import_path}/integration
 %endif
 
@@ -131,31 +220,63 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 
 %files -n containers-common
 %dir %{_sysconfdir}/containers
+%dir %{_sysconfdir}/containers/certs.d
 %dir %{_sysconfdir}/containers/registries.d
+%dir %{_sysconfdir}/containers/oci
+%dir %{_sysconfdir}/containers/oci/hooks.d
 %config(noreplace) %{_sysconfdir}/containers/policy.json
 %config(noreplace) %{_sysconfdir}/containers/registries.d/default.yaml
 %config(noreplace) %{_sysconfdir}/containers/storage.conf
 %config(noreplace) %{_sysconfdir}/containers/registries.conf
+%dir %{_sharedstatedir}/containers/sigstore
+%{_mandir}/man5/*
 %dir %{_datadir}/containers
 %{_datadir}/containers/mounts.conf
 %{_datadir}/containers/seccomp.json
-%dir %{_sharedstatedir}/atomic/sigstore
-%{_mandir}/man5/*.conf.5*
 %dir %{_datadir}/rhel/secrets
-%{_datadir}/rhel/secrets/etc-pki-entitlement
-%{_datadir}/rhel/secrets/rhel7.repo
-%{_datadir}/rhel/secrets/rhsm
+%{_datadir}/rhel/secrets/*
 
 %files
-%{_bindir}/%{name}
-%{_mandir}/man1/%{name}*.1*
 %license LICENSE
 %doc README.md
-%dir %{_datadir}/bash-completion/
+%{_bindir}/%{name}
+%{_mandir}/man1/%{name}*
+%dir %{_datadir}/bash-completion
 %dir %{_datadir}/bash-completion/completions
 %{_datadir}/bash-completion/completions/%{name}
 
+%files tests
+%license LICENSE
+%{_datadir}/%{name}/test
+
 %changelog
+* Mon Mar 02 2020 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-7
+- fix "CVE-2020-8945 proglottis/gpgme: Use-after-free in GPGME bindings during container image pull"
+- Resolves: #1806944
+
+* Fri Jan 24 2020 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-6
+- resurrect s390x arch as kernel there now has the renameat2 syscall (#1773504)
+
+* Mon Jan 20 2020 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-5
+- Fix thread safety of gpgme (#1792243)
+
+* Thu Jan 16 2020 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-4
+- temporary disable s390x arch due to #1773504 causing fuse-overlayfs
+  failing to build - skopeo/contaners-common requires it
+
+* Wed Jan 15 2020 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-3
+- increment version to avoid dist tag clash with RHAOS
+
+* Thu Jan 02 2020 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-2
+- change the search order of registries and remove quay.io (#1784265)
+
+* Wed Dec 04 2019 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-1
+- update to v0.1.40
+- Related: RHELPLAN-26239
+
+* Thu Sep 12 2019 Jindrich Novy <jnovy@redhat.com> - 1:0.1.37-4
+- Fix CVE-2019-10214.
+
 * Fri Aug 02 2019 Jindrich Novy <jnovy@redhat.com> - 1:0.1.37-3
 - rebase to 0.1.37 for RHEL7u7
 
