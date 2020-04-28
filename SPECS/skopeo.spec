@@ -29,7 +29,7 @@ Name: %{repo}
 Version: 0.1.40
 Release: 7%{?dist}
 Summary: Inspect container images and repositories on registries
-ExcludeArch: %{ix86} s390 ppc ppc64
+ExcludeArch: s390 ppc ppc64
 License: ASL 2.0
 URL: %{git0}
 Source0: %{git0}/archive/%{commit0}/%{name}-%{shortcommit0}.tar.gz
