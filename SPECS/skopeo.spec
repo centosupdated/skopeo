@@ -31,7 +31,7 @@ ExcludeArch: ppc64
 Epoch: 1
 Name: %{repo}
 Version: 0.1.40
-Release: 10%{?dist}
+Release: 11%{?dist}
 Summary: Inspect container images and repositories on registries
 License: ASL 2.0
 URL: %{git0}
@@ -251,6 +251,10 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %{_datadir}/%{name}/test
 
 %changelog
+* Mon Apr 20 2020 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-11
+- add docker.io into the default registry list
+- Related: #1810053
+
 * Fri Mar 06 2020 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-10
 - modify registries.conf default configuration to be more secure by default
 - Resolves: #1810053
