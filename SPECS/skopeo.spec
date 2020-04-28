@@ -31,7 +31,7 @@ ExcludeArch: ppc64
 Epoch: 1
 Name: %{repo}
 Version: 0.1.40
-Release: 8%{?dist}
+Release: 10%{?dist}
 Summary: Inspect container images and repositories on registries
 License: ASL 2.0
 URL: %{git0}
@@ -48,6 +48,8 @@ Source9: containers-signature.5.md
 Source10: containers-transports.5.md
 Source11: containers-certs.d.5.md
 Source12: containers-registries.d.5.md
+# https://bugzilla.redhat.com/show_bug.cgi?id=1801922
+Patch0: https://github.com/containers/skopeo/commit/e92e288c169563b6367c53d55805f0a588e75b64.patch
 
 BuildRequires: git
 BuildRequires: golang >= 1.12.12-4
@@ -133,6 +135,7 @@ Provides: %{name}-containers = %{epoch}:%{version}-%{release}
 Obsoletes: %{name}-containers <= 1:0.1.31-3
 Recommends: fuse-overlayfs
 Recommends: slirp4netns
+Recommends: subscription-manager
 
 %description -n containers-common
 This package installs a default signature store configuration and a default
@@ -248,35 +251,46 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %{_datadir}/%{name}/test
 
 %changelog
+* Fri Mar 06 2020 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-10
+- modify registries.conf default configuration to be more secure by default
+- Resolves: #1810053
+
+* Fri Feb 14 2020 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-9
+- Fix CVE-2020-1702.
+- Resolves: #1801922
+
 * Thu Jan 02 2020 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-8
 - change the search order of registries and remove quay.io (#1784267)
 
 * Wed Dec 11 2019 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-7
 - compile in FIPS mode
-- Related: RHELPLAN-25138
+- Related: RHELPLAN-25139
 
 * Mon Dec 09 2019 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-6
 - be sure to use golang >= 1.12.12-4
-- Related: RHELPLAN-25138
+- Related: RHELPLAN-25139
 
 * Wed Dec 04 2019 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-5
 - fix file list
-- Related: RHELPLAN-25138
+- Related: RHELPLAN-25139
 
-* Thu Nov 28 2019 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-4
-- add missing source files to git
-- Related: RHELPLAN-25138
+* Wed Dec 04 2019 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-4
+- fix symlinks in /usr/share/rhel/secrets and make
+  subscription-manager soft dependency to make them work
+- Related: RHELPLAN-25139
 
 * Thu Nov 28 2019 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-3
 - rebuild because of CVE-2019-9512 and CVE-2019-9514
-- Related: RHELPLAN-25138
+- Resolves: #1772132, #1772137
 
 * Wed Nov 20 2019 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-2
 - comment out mountopt option in order to fix gating tests
   see bug 1769769
+- Related: RHELPLAN-25139
 
 * Wed Nov 06 2019 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-1
 - update to 0.1.40
+- Related: RHELPLAN-25139
 
 * Thu Sep 12 2019 Jindrich Novy <jnovy@redhat.com> - 1:0.1.37-5
 - Fix CVE-2019-10214 (#1734651).
