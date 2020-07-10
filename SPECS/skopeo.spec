@@ -25,11 +25,13 @@ go build -buildmode pie -compiler gc -tags="rpm_crashtraceback libtrust_openssl 
 
 Epoch: 1
 Name: %{repo}
-Version: 1.0.0
+Version: 1.1.0
 Release: 1%{?dist}
 Summary: Inspect container images and repositories on registries
 License: ASL 2.0
 URL: %{git0}
+# Build fails with: No matching package to install: 'golang >= 1.12.12-4' on i686
+ExcludeArch: i686
 Source0: %{git0}/archive/v%{version}.tar.gz
 #Source1: https://raw.githubusercontent.com/containers/storage/%%{branch}/storage.conf
 Source1: https://src.fedoraproject.org/rpms/skopeo/raw/master/f/storage.conf
@@ -193,6 +195,14 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %{_datadir}/%{name}/test
 
 %changelog
+* Fri Jun 19 2020 Jindrich Novy <jnovy@redhat.com> - 1:1.1.0-1
+- update to https://github.com/containers/skopeo/releases/tag/v1.1.0
+- Related: #1821193
+
+* Wed Jun 10 2020 Jindrich Novy <jnovy@redhat.com> - 1:1.0.0-2
+- exclude i686 arch
+- Related: #1821193
+
 * Tue May 19 2020 Jindrich Novy <jnovy@redhat.com> - 1:1.0.0-1
 - update to https://github.com/containers/skopeo/releases/tag/v1.0.0
 - Related: #1821193
