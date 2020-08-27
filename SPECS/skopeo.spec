@@ -25,8 +25,8 @@ go build -buildmode pie -compiler gc -tags="rpm_crashtraceback libtrust_openssl 
 
 Epoch: 1
 Name: %{repo}
-Version: 1.1.0
-Release: 1%{?dist}
+Version: 1.1.1
+Release: 3%{?dist}
 Summary: Inspect container images and repositories on registries
 License: ASL 2.0
 URL: %{git0}
@@ -87,6 +87,7 @@ Requires: %{name} = %{epoch}:%{version}-%{release}
 Requires: gnupg
 Requires: jq
 Requires: podman
+Requires: httpd-tools
 
 %description tests
 %{summary}
@@ -110,6 +111,7 @@ done
 
 export GOPATH=$(pwd):$(pwd)/vendor:%{gopath}
 export GO111MODULE=off
+export CGO_CFLAGS="%{optflags} -D_GNU_SOURCE -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64"
 export BUILDTAGS="exclude_graphdriver_btrfs btrfs_noversion $(hack/libdm_tag.sh) $(hack/ostree_tag.sh)"
 %gobuild -o %{name} ./cmd/%{name}
 %{__make} docs
@@ -195,6 +197,26 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %{_datadir}/%{name}/test
 
 %changelog
+* Tue Aug 11 2020 Jindrich Novy <jnovy@redhat.com> - 1:1.1.1-3
+- propagate proper CFLAGS to CGO_CFLAGS to assure code hardening and optimization
+- Related: #1821193
+
+* Wed Jul 29 2020 Jindrich Novy <jnovy@redhat.com> - 1:1.1.1-2
+- drop applied patches
+- Related: #1821193
+
+* Wed Jul 29 2020 Jindrich Novy <jnovy@redhat.com> - 1:1.1.1-1
+- update to https://github.com/containers/skopeo/releases/tag/v1.1.1
+- Related: #1821193
+
+* Thu Jul 23 2020 Eduardo Santiago <santiago@redhat.com> - 1:1.1.0-3
+- fix broken gating tests: docker unexpectedly removed htpasswd from
+  their 'registry:2' image, so we now use htpasswd from httpd-tools on host.
+
+* Fri Jul 17 2020 Jindrich Novy <jnovy@redhat.com> - 1:1.1.0-2
+- fix "CVE-2020-14040 skopeo: golang.org/x/text: possibility to trigger an infinite loop in encoding/unicode could lead to crash [rhel-8]"
+- Resolves: #1854719
+
 * Fri Jun 19 2020 Jindrich Novy <jnovy@redhat.com> - 1:1.1.0-1
 - update to https://github.com/containers/skopeo/releases/tag/v1.1.0
 - Related: #1821193
