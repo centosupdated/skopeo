@@ -27,9 +27,9 @@ scl enable go-toolset-1.12 -- go build -buildmode pie -compiler gc -tags="rpm_cr
 Epoch: 1
 Name: %{repo}
 Version: 0.1.40
-Release: 11%{?dist}
+Release: 12%{?dist}
 Summary: Inspect container images and repositories on registries
-ExcludeArch: s390 ppc ppc64
+ExcludeArch: %{ix86} s390 ppc ppc64
 License: ASL 2.0
 URL: %{git0}
 Source0: %{git0}/archive/%{commit0}/%{name}-%{shortcommit0}.tar.gz
@@ -49,6 +49,9 @@ Patch1: skopeo-CVE-2020-8945.patch
 # tracker bug: https://bugzilla.redhat.com/show_bug.cgi?id=CVE-2020-1702
 # patch:       https://github.com/containers/skopeo/commit/e92e288c169563b6367c53d55805f0a588e75b64.patch
 Patch2: skopeo-CVE-2020-1702.patch
+# tracker bug: https://bugzilla.redhat.com/show_bug.cgi?id=CVE-2020-14040
+# patch:       https://github.com/containers/skopeo/pull/1041.patch
+Patch3: skopeo-CVE-2020-14040.patch
 Source10: containers-transports.5.md
 Source11: containers-certs.d.5.md
 Source12: containers-registries.d.5.md
@@ -253,6 +256,10 @@ export GOPATH=%{buildroot}/%{gopath}:$(pwd)/vendor:%{gopath}
 %{_datadir}/%{name}/test
 
 %changelog
+* Fri Sep 11 2020 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-12
+- fix "CVE-2020-14040 skopeo: golang.org/x/text: possibility to trigger an infinite loop in encoding/unicode could lead to crash [rhel-7]"
+- Resolves: #1854716
+
 * Wed Apr 29 2020 Jindrich Novy <jnovy@redhat.com> - 1:0.1.40-11
 - synchronize reistries.conf accross all RHELs
 - Related: #1810052
