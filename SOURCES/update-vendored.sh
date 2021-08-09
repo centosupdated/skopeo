@@ -4,23 +4,27 @@
 # For questions reach to Jindrich Novy <jnovy@redhat.com>
 set -xe
 rm -f /tmp/ver_image /tmp/ver_common /tmp/ver_storage
-B=`rhpkg switch-branch | grep ^* | cut -d\  -f2`
+B=`pkg switch-branch | grep ^* | cut -d\  -f2`
+git branch | grep c9s > /dev/null
+if [ $? == 0 ]; then
+  B=c9s
+fi
 echo $B
 for P in podman skopeo buildah; do
   BRN=`pwd | sed 's,^.*/,,'`
   rm -rf $P
-  rhpkg clone $P
+  pkg clone $P
   cd $P
-  rhpkg switch-branch $B
+  [ $B != c9s ] && pkg switch-branch $B
   if [ $BRN != stream-container-tools-rhel8 ]; then
-    rhpkg prep
+    pkg prep
   else
-    rhpkg --release rhel-8 prep
+    pkg --release rhel-8 prep
   fi
   DIR=`ls -d -- */ | grep -v ^tests | head -n1`
-  grep github.com/containers/image $DIR/go.mod | cut -d\  -f2 >> /tmp/ver_image
-  grep github.com/containers/common $DIR/go.mod | cut -d\  -f2 >> /tmp/ver_common
-  grep github.com/containers/storage $DIR/go.mod | cut -d\  -f2 >> /tmp/ver_storage
+  grep github.com/containers/image $DIR/go.mod | grep -v - | cut -d\  -f2 >> /tmp/ver_image
+  grep github.com/containers/common $DIR/go.mod | grep -v - | cut -d\  -f2 >> /tmp/ver_common
+  grep github.com/containers/storage $DIR/go.mod | grep -v - | cut -d\  -f2 >> /tmp/ver_storage
   cd -
 done
 IMAGE_VER=`sort -n /tmp/ver_image | head -n1`
